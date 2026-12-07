@@ -1,41 +1,19 @@
-require('dotenv').config();
-
-const express = require('express');
-const cors = require('cors');
-const prisma = require('./config/prisma');
-const crudRoutes = require('./routes/crudRoutes');
-const errorHandler = require('./middleware/errorHandler');
+import express from 'express';
+import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerSpecs } from './config/swagger.js';
+import authRoutes from './routes/authRoutes.js';
+import crudRoutes from './routes/crudRoutes.js';
+import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
-
-app.use(cors());
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
 app.use(express.json());
-
-app.get('/', (req, res) => {
-  res.json({ message: 'Clothing Store API працює', docs: '/api' });
-});
-
-app.get('/api', (req, res) => {
-  res.json({
-    name: 'Clothing Store API',
-    version: '1.0.0',
-    resources: ['/api/categories', '/api/products', '/api/customers', '/api/orders', '/api/order-items'],
-    methods: ['GET', 'POST', 'PUT', 'DELETE']
-  });
-});
-
+app.get('/', (req, res) => res.json({ message: 'Clothing Store API працює', docs: '/api-docs' }));
+app.get('/api', (req, res) => res.json({ name: 'Clothing Store API', version: '2.0.0', resources: ['/api/auth/register', '/api/auth/login', '/api/auth/me', '/api/products', '/api/categories', '/api/customers', '/api/orders', '/api/order-items'], methods: ['GET', 'POST', 'PUT', 'DELETE'], documentation: '/api-docs' }));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs, { explorer: true }));
+app.use('/api/auth', authRoutes);
 app.use('/api', crudRoutes);
 app.use((req, res) => res.status(404).json({ error: 'Маршрут не знайдено' }));
 app.use(errorHandler);
-
-const PORT = process.env.PORT || 3000;
-const server = app.listen(PORT, () => {
-  console.log(`Сервер запущено: http://localhost:${PORT}`);
-});
-
-async function shutdown() {
-  await prisma.$disconnect();
-  server.close();
-}
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+export default app;

@@ -1,4 +1,6 @@
 node_modules/
 .env
+uploads/
+src/generated/
 .DS_Store
 npm-debug.log*

@@ -1,59 +1,81 @@
-# Лабораторна робота 01 — Clothing Store API
+# Clothing Store API — лабораторні роботи 1–2
 
-Навчальний backend інтернет-магазину одягу на Node.js, Express.js, PostgreSQL та Prisma ORM.
+Навчальний backend інтернет-магазину одягу на Node.js 24 LTS, Express 5, PostgreSQL та Prisma 7.
 
-## 1. Що реалізовано
+## Реалізовано
 
-- Express-сервер і REST API.
-- Підключення до PostgreSQL через Prisma.
-- 5 пов'язаних моделей: Category, Product, Customer, Order, OrderItem.
-- CRUD (GET, POST, PUT, DELETE) для кожного ресурсу.
-- Перевірка вхідних даних через Zod.
-- Централізована обробка помилок.
-- Налаштування через `.env`.
-- Базова документація API у `reports/lab1-report.md`.
+### Лабораторна робота 1
+- REST API та CRUD для категорій, товарів, клієнтів, замовлень і позицій замовлення.
+- PostgreSQL через Prisma ORM, валідація Zod і централізована обробка помилок.
 
-## 2. Вимоги
+### Лабораторна робота 2 — рівень 1
+- Реєстрація та вхід користувачів.
+- Хешування паролів Argon2id.
+- JWT access token та middleware автентифікації.
+- Ролі USER і ADMIN; захист операцій створення, редагування та видалення.
+- Пагінація списку товарів.
+- Swagger UI за адресою /api-docs.
 
-- Node.js 18 або новіше
+## Вимоги
+- Node.js 24 LTS
 - npm
-- PostgreSQL 14 або новіше
+- PostgreSQL 14+
 
-## 3. Запуск
-
-1. Створіть у PostgreSQL базу даних `clothing_store`.
-2. У кореневій папці проєкту виконайте:
+## Встановлення та запуск
+1. Створи базу PostgreSQL з назвою clothing_store.
+2. У корені репозиторію виконай:
    ```bash
    npm install
    ```
-3. Скопіюйте `.env.example` у `.env` та вкажіть пароль PostgreSQL у `DATABASE_URL`.
-4. Створіть таблиці:
+3. Скопіюй .env.example у .env та вкажи пароль PostgreSQL і секрет JWT. Секрет можна згенерувати командою:
    ```bash
-   npx prisma migrate dev --name init
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
    ```
-5. Запустіть сервер:
+4. Застосуй міграції та згенеруй Prisma Client:
+   ```bash
+   npx prisma migrate dev
+   npx prisma generate
+   ```
+5. Запусти сервер:
    ```bash
    npm run dev
    ```
-6. Відкрийте `http://localhost:3000/api`.
+6. Відкрий http://localhost:3000/api та http://localhost:3000/api-docs.
 
-## 4. Приклади запитів
-
-Створити категорію:
+## Створення адміністратора
+Публічна реєстрація завжди створює роль USER. Для створення адміністратора виконай:
 ```bash
-curl -X POST http://localhost:3000/api/categories -H "Content-Type: application/json" -d "{\"name\":\"Футболки\"}"
+npm run admin:create -- admin@example.com StrongPass123 "Admin"
+```
+Використовуй власний пароль, не приклад із документації.
+
+## Основні endpoints
+| Метод | Endpoint | Призначення | Доступ |
+|---|---|---|---|
+| POST | /api/auth/register | Реєстрація | Публічний |
+| POST | /api/auth/login | Вхід | Публічний |
+| GET | /api/auth/me | Дані поточного користувача | USER/ADMIN |
+| GET | /api/auth/admin | Перевірка ролі | ADMIN |
+| GET | /api/products?page=1&limit=10 | Товари з пагінацією | Публічний |
+| POST/PUT/DELETE | /api/products | Керування товарами | ADMIN |
+
+Для захищених маршрутів передавай заголовок Authorization: Bearer <JWT>.
+
+## Приклади запитів
+Реєстрація:
+```bash
+curl -X POST http://localhost:3000/api/auth/register -H "Content-Type: application/json" -d '{"name":"Anna","email":"anna@example.com","password":"StrongPass123"}'
+```
+Вхід:
+```bash
+curl -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" -d '{"email":"anna@example.com","password":"StrongPass123"}'
+```
+Пагінація:
+```bash
+curl "http://localhost:3000/api/products?page=1&limit=5"
 ```
 
-Створити товар (підставте реальний `categoryId`):
-```bash
-curl -X POST http://localhost:3000/api/products -H "Content-Type: application/json" -d "{\"name\":\"Біла футболка\",\"price\":499,\"size\":\"M\",\"color\":\"білий\",\"stock\":10,\"categoryId\":1}"
-```
-
-Отримати товари:
-```bash
-curl http://localhost:3000/api/products
-```
-
-## 5. Важливо
-
-Це навчальна реалізація для лабораторної роботи, а не готовий комерційний магазин. Для реального використання потрібно додати хешування паролів, авторизацію, перевірку прав доступу, безпечне створення замовлення з позиціями та завантаження зображень. Не додавайте файл `.env` до GitHub.
+## Безпека
+- Паролі користувачів хешуються Argon2id і не повертаються у відповідях.
+- Роль під час реєстрації задається сервером як USER.
+- Пароль БД і JWT_SECRET зберігаються лише у .env; не додавай цей файл до GitHub.
