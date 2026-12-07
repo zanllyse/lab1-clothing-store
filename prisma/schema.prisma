@@ -54,6 +54,8 @@ model Product {
   category    Category  @relation(fields: [categoryId], references: [id])
   orderItems  OrderItem[]
   createdAt   DateTime  @default(now())
+
+  @@index([categoryId, createdAt])
 }
 
 model Customer {
@@ -74,6 +76,8 @@ model Order {
   total      Decimal      @db.Decimal(10, 2)
   items      OrderItem[]
   createdAt  DateTime     @default(now())
+
+  @@index([customerId, createdAt])
 }
 
 model OrderItem {
@@ -84,4 +88,7 @@ model OrderItem {
   product   Product  @relation(fields: [productId], references: [id])
   quantity  Int
   price     Decimal  @db.Decimal(10, 2)
+
+  @@index([orderId])
+  @@index([productId])
 }
