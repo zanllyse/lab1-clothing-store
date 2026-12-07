@@ -6,8 +6,6 @@ import { prisma } from './db.js';
 const PORT = process.env.PORT || 3000;
 const httpServer = createServer(app);
 const io = initSocket(httpServer);
-
-// Дозволяє контролерам надсилати події через req.app.get('io').
 app.set('io', io);
 
 httpServer.listen(PORT, () => {
@@ -16,10 +14,9 @@ httpServer.listen(PORT, () => {
 });
 
 async function shutdown() {
-  io.close();
+  await new Promise((resolve) => io.close(resolve));
   await prisma.$disconnect();
-  httpServer.close(() => process.exit(0));
+  process.exit(0);
 }
-
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
